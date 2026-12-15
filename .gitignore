@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+*.egg-info/
+# model weights / large downloads
+models/
+*.bin
+*.safetensors
+data/bea2019/

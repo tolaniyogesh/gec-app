@@ -1,0 +1,10 @@
+flask>=3.0
+nltk
+# Member 2 adds (uncomment when integrating):
+# language-tool-python
+# transformers
+# torch
+# sentencepiece
+# Member 4 adds:
+# errant
+# sacrebleu

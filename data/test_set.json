@@ -1,0 +1,12 @@
+[
+  {"id": 1,  "input": "She go to college every day.", "gold": "She goes to college every day.", "category": "Subject-verb agreement"},
+  {"id": 2,  "input": "He have completed the assignment.", "gold": "He has completed the assignment.", "category": "Subject-verb agreement"},
+  {"id": 3,  "input": "They was playing cricket.", "gold": "They were playing cricket.", "category": "Subject-verb agreement"},
+  {"id": 4,  "input": "I am interested on NLP.", "gold": "I am interested in NLP.", "category": "Preposition error"},
+  {"id": 5,  "input": "Each student have submitted the report.", "gold": "Each student has submitted the report.", "category": "Subject-verb agreement"},
+  {"id": 6,  "input": "The results of the experiment is significant.", "gold": "The results of the experiment are significant.", "category": "Subject-verb agreement"},
+  {"id": 7,  "input": "She discussed about the research proposal.", "gold": "She discussed the research proposal.", "category": "Preposition error"},
+  {"id": 8,  "input": "He bought an university book.", "gold": "He bought a university book.", "category": "Article/determiner error"},
+  {"id": 9,  "input": "I have seen him yesterday.", "gold": "I saw him yesterday.", "category": "Verb tense"},
+  {"id": 10, "input": "The students completed their assignments.", "gold": "The students completed their assignments.", "category": null}
+]

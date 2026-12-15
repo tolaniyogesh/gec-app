@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grammar Error Correction</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Grammar Error Correction</h1>
+
+    <section id="input-section">
+      <textarea id="text-input" rows="6" placeholder="Enter English sentences or a paragraph..."></textarea>
+      <div class="buttons">
+        <button id="check-btn">Check Grammar</button>
+        <button id="clear-btn" class="secondary">Clear</button>
+      </div>
+      <p id="status" role="status"></p>
+    </section>
+
+    <section id="output-section" hidden>
+      <h2>Results</h2>
+      <div id="results"></div>
+    </section>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
