@@ -17,9 +17,12 @@ gec-app/
 ├── backend/
 │   ├── app.py            # Flask app, POST /correct, serves frontend
 │   ├── engine.py         # NLP correction engine: correct_sentence()
-│   └── preprocess.py     # cleaning + sentence tokenization
+│   ├── preprocess.py     # cleaning + sentence tokenization
+│   └── categories.py     # 7 error categories + ERRANT-label mapping
 ├── frontend/             # index.html, style.css, script.js
-├── data/test_set.json    # 30+ labelled test sentences (incl. correct controls)
+├── data/                 # test_set.json (53 sentences incl. controls), BEA-2019 samples + stats
+├── tools/                # BEA-2019 sample extraction + review scripts
+├── tests/                # preprocessing + dataset tests
 ├── evaluation/evaluate.py
 ├── docs/CONTRACT.md      # API + data contract (shared by everyone)
 ├── docs/TASKS.md         # per-member checklists
@@ -34,7 +37,7 @@ git clone <repo-url> && cd gec-app
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -c "import nltk; nltk.download('punkt')"   # once, if using nltk tokenizer
+python -c "import nltk; nltk.download('punkt_tab')"   # once, for the nltk sentence tokenizer
 ```
 Extra setup added by the engine (e.g. LanguageTool needs Java; T5/transformers downloads model weights on first run) is listed in `requirements.txt` comments - update this section when you add it.
 
@@ -60,6 +63,14 @@ Response:
 ]}
 ```
 Errors return `{"error": "..."}` with status 400 (empty/invalid) or 413 (too long). Full contract: [docs/CONTRACT.md](docs/CONTRACT.md).
+
+## Tests and data tools
+```bash
+python tests/test_data_and_preprocess.py
+# regenerate BEA-2019 samples (download wi+locness_v2.1.bea19.tar.gz from cl.cam.ac.uk/research/nl/bea2019st first)
+python -I tools/extract_bea_samples.py <path>/wi+locness/m2/ABCN.dev.gold.bea19.m2
+python -I tools/review_bea_samples.py
+```
 
 ## Evaluation
 ```bash

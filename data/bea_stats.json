@@ -1,0 +1,86 @@
+{
+ "file": "ABCN.dev.gold.bea19.m2",
+ "sentences": 4384,
+ "sentences_with_errors": 2856,
+ "total_edits": 7632,
+ "category_edit_counts": {
+  "Subject-verb agreement": 148,
+  "Verb tense": 371,
+  "Article/determiner error": 796,
+  "Preposition error": 740,
+  "Pronoun agreement": 178,
+  "Word order": 95,
+  "Singular/plural noun": 251
+ },
+ "single_edit_candidates_per_category": {
+  "Subject-verb agreement": 5,
+  "Verb tense": 34,
+  "Article/determiner error": 96,
+  "Preposition error": 90,
+  "Pronoun agreement": 15,
+  "Word order": 19,
+  "Singular/plural noun": 23
+ },
+ "top_errant_types": [
+  [
+   "M:PUNCT",
+   1090
+  ],
+  [
+   "R:OTHER",
+   842
+  ],
+  [
+   "R:PREP",
+   486
+  ],
+  [
+   "R:SPELL",
+   387
+  ],
+  [
+   "R:VERB:TENSE",
+   371
+  ],
+  [
+   "M:DET",
+   359
+  ],
+  [
+   "R:ORTH",
+   352
+  ],
+  [
+   "R:VERB",
+   332
+  ],
+  [
+   "R:PUNCT",
+   283
+  ],
+  [
+   "U:DET",
+   279
+  ],
+  [
+   "R:NOUN",
+   266
+  ],
+  [
+   "R:NOUN:NUM",
+   251
+  ],
+  [
+   "R:VERB:FORM",
+   203
+  ],
+  [
+   "UNK",
+   171
+  ],
+  [
+   "R:DET",
+   158
+  ]
+ ]
+}
