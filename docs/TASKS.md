@@ -9,12 +9,12 @@
 - [ ] Support Member 2 with category mapping / rules
 
 ## Member 2 - NLP engine & backend (Task 2, 3 marks)
-- [ ] Choose approach (suggest hybrid: LanguageTool + T5/Gramformer + rules); document limits
-- [ ] Implement real `engine.correct_sentence` (detect, classify >=4 categories, correct)
-- [ ] Overcorrection guard (`use_guard`): e.g. only accept edits when detector flags error / LM-score or edit-distance threshold
-- [ ] Context-dependent fix (e.g. "I have seen him yesterday" -> "I saw him yesterday")
-- [ ] Harden `POST /correct` validation; state clearly: pretrained inference vs fine-tuning
-- [ ] Report: Flask API, NLP model, Q1, Q3, Q4
+- [x] Choose approach (suggest hybrid: LanguageTool + T5/Gramformer + rules); document limits
+- [x] Implement real `engine.correct_sentence` (detect, classify >=4 categories, correct)
+- [x] Overcorrection guard (`use_guard`): e.g. only accept edits when detector flags error / LM-score or edit-distance threshold
+- [x] Context-dependent fix (e.g. "I have seen him yesterday" -> "I saw him yesterday")
+- [x] Harden `POST /correct` validation; state clearly: pretrained inference vs fine-tuning
+- [x] Report: Flask API, NLP model, Q1, Q3, Q4
 
 ## Member 3 - Frontend (Task 3, 3 marks) + report assembly
 - [ ] Polish UI: input, Check Grammar, Clear, original/corrected/category/explanation

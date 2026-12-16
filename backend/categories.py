@@ -32,7 +32,7 @@ def errant_to_category(errant_type: str) -> str:
     t = errant_type.upper()
     if t.endswith(":SVA"):
         return SVA
-    if t.endswith(":TENSE"):
+    if t.endswith((":TENSE", ":VERB:FORM", ":VERB:INFL")):  # tense and aspect, e.g. will met -> will meet
         return TENSE
     if t.endswith(":DET"):
         return ARTICLE
@@ -42,6 +42,6 @@ def errant_to_category(errant_type: str) -> str:
         return PRONOUN
     if t.endswith(":WO"):
         return ORDER
-    if t.endswith(":NOUN:NUM"):
+    if t.endswith((":NOUN:NUM", ":NOUN:INFL")):  # INFL: childs -> children
         return NUMBER
     return OTHER

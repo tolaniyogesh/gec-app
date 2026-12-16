@@ -1,10 +1,12 @@
 flask>=3.0
-nltk
-# Member 2 adds (uncomment when integrating):
-# language-tool-python
-# transformers
-# torch
-# sentencepiece
+nltk>=3.9
+# NLP engine (Member 2); then run: python -m spacy download en_core_web_sm
+torch>=2.6
+transformers>=5.0,<6
+sentencepiece
+protobuf
+spacy>=3.8,<3.9
+errant>=3.0,<4
 # Member 4 adds:
-# errant
 # sacrebleu
+pytest

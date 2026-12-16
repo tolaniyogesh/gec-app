@@ -1,0 +1,99 @@
+"""OWNER: Member 2. Run from repo root:  python -m pytest tests  (loads the real models)"""
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "backend"))
+import app as app_module  # noqa: E402
+from engine import EngineUnavailable, correct_sentence  # noqa: E402
+
+
+@pytest.fixture
+def client():
+    return app_module.app.test_client()
+
+
+# Different sentences from data/test_set.json, so the evaluation set stays unseen.
+@pytest.mark.parametrize("wrong, right, category", [
+    ("Every student have a laptop.", "Every student has a laptop.", "Subject-verb agreement"),
+    ("They is playing football.", "They are playing football.", "Subject-verb agreement"),
+    ("Last week she buy a new phone.", "Last week she bought a new phone.", "Verb tense"),
+    ("He waited for a hour.", "He waited for an hour.", "Article/determiner error"),
+    ("She is married with a doctor.", "She is married to a doctor.", "Preposition error"),
+    ("The boys lost his shoes.", "The boys lost their shoes.", "Pronoun agreement"),
+    ("Where you are going?", "Where are you going?", "Word order"),
+    ("He gave me two book.", "He gave me two books.", "Singular/plural noun"),
+])
+def test_each_category(wrong, right, category):
+    r = correct_sentence(wrong)
+    assert r["corrected"] == right
+    assert r["error_category"] == category
+    assert r["explanation"]
+
+
+@pytest.mark.parametrize("sentence", [
+    "I have read the book you gave me yesterday.",
+    "I have seen him before.",
+    "If she were here, she would help.",
+    "An unidentified man waited for an hour with an MBA student.",
+    "The United States is a large country.",
+    "I see all this during my morning walk.",  # the bare model changes 'see' to 'saw'
+    "She's done it, hasn't she?",
+    "12345 !!!",
+])
+def test_correct_sentences_unchanged(sentence):
+    r = correct_sentence(sentence)
+    assert r["corrected"] == sentence
+    assert r["error_category"] is r["error_span"] is r["explanation"] is None
+    assert r["edits"] == []
+
+
+def test_tense_depends_on_context():
+    assert correct_sentence("We have visited Agra last month.")["corrected"] == "We visited Agra last month."
+    assert correct_sentence("We have visited Agra.")["corrected"] == "We have visited Agra."
+    assert "last month" in correct_sentence("We have visited Agra last month.")["explanation"]
+
+
+def test_several_errors_in_one_sentence():
+    r = correct_sentence("It was an unique idea and we was happy.")
+    assert r["corrected"] == "It was a unique idea and we were happy."
+    assert [e["category"] for e in r["edits"]] == ["Article/determiner error", "Subject-verb agreement"]
+
+
+def test_edit_offsets_and_spacing():
+    s = "He doesn't has a  car, and they was late."
+    r = correct_sentence(s)
+    assert r["corrected"] == "He doesn't have a  car, and they were late."
+    assert all(s[e["start"]:e["end"]] == e["error_span"] for e in r["edits"])
+
+
+def test_guard_reduces_changes():
+    s = "I see all this during my morning walk."
+    assert correct_sentence(s, use_guard=False)["corrected"] != s
+
+
+def test_api_assignment_example(client):
+    res = client.post("/correct", json={"text": "She go to college every day. They was playing cricket."})
+    assert res.status_code == 200
+    assert [r["corrected"] for r in res.get_json()["results"]] == [
+        "She goes to college every day.", "They were playing cricket."]
+
+
+@pytest.mark.parametrize("kwargs, status", [
+    ({"json": {"text": "   "}}, 400), ({"json": {}}, 400), ({"json": {"text": 5}}, 400), ({"json": ["x"]}, 400),
+    ({"data": "{bad", "content_type": "application/json"}, 400), ({"data": "text=hi"}, 400),
+    ({"json": {"text": "a" * 5001}}, 413),
+])
+def test_api_rejects_bad_input(client, kwargs, status):
+    res = client.post("/correct", **kwargs)
+    assert res.status_code == status and res.get_json()["error"]
+
+
+def test_api_reports_missing_engine(client, monkeypatch):
+    def fail(_):
+        raise EngineUnavailable("model missing")
+    monkeypatch.setattr(app_module, "correct_sentence", fail)
+    res = client.post("/correct", json={"text": "Hello."})
+    assert res.status_code == 503 and "model missing" in res.get_json()["error"]
