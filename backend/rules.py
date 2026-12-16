@@ -13,6 +13,15 @@ from categories import ARTICLE, PREP, SVA, TENSE
 
 
 class RuleEdit(NamedTuple):
+    """One correction proposed by a rule.
+
+    Attributes:
+        start: Index of the first token to replace.
+        end: Index after the last token to replace.
+        replacement: New text; "" removes the tokens.
+        category: Error category from categories.py.
+        explanation: Message shown to the user.
+    """
     start: int
     end: int
     replacement: str
@@ -51,7 +60,17 @@ _COLLOCATIONS = {
 
 
 def _time_kind(tok):
-    """'finished' if this token is the head of a finished-past time expression."""
+    """Check whether a token is the main word of a finished past time expression.
+
+    Recognises "yesterday", "ago" and "last week/month/Friday/...". "the last week"
+    is excluded because it can include the present ("in the last week").
+
+    Args:
+        tok: spaCy token.
+
+    Returns:
+        True if the expression refers to a finished time, otherwise False.
+    """
     low = tok.lower_
     if low == "yesterday" or low == "ago":
         return True
@@ -62,7 +81,19 @@ def _time_kind(tok):
 
 
 def _finished_time(verb):
-    """Return the finished-past time expression that modifies `verb` itself, if any."""
+    """Find a finished past time expression that modifies a verb directly.
+
+    Only direct children of the verb in the parse are checked. In "I have read the
+    book you gave me yesterday", "yesterday" belongs to "gave", so nothing is found
+    for "read".
+
+    Args:
+        verb: spaCy token of the main verb.
+
+    Returns:
+        Short text for the explanation, such as "yesterday", "last week" or
+        "in 2015", or None if there is no such expression.
+    """
     for c in verb.children:
         if c.dep_ in {"npadvmod", "advmod"} and _time_kind(c):
             return c.text if c.lower_ in {"yesterday", "ago"} else f"last {c.text}"
@@ -74,17 +105,43 @@ def _finished_time(verb):
 
 
 def _subject(verb):
+    """Return the subject token of a verb, or None if it has no subject.
+
+    Args:
+        verb: spaCy token of the verb.
+    """
     return next((c for c in verb.children if c.dep_ in {"nsubj", "nsubjpass"}), None)
 
 
 def _is_plural(subj):
+    """Check whether a subject is plural.
+
+    Plural means two subjects joined by "and", a plural pronoun, or a plural noun.
+
+    Args:
+        subj: spaCy token of the subject.
+
+    Returns:
+        True if the subject needs a plural verb form.
+    """
     if any(c.dep_ == "conj" for c in subj.children) and any(c.lower_ == "and" for c in subj.children):
         return True
     return subj.lower_ in {"we", "you", "they", "these", "those"} or subj.tag_ in {"NNS", "NNPS"}
 
 
 def perfect_with_finished_time(doc):
-    """CONTEXT-DEPENDENT: present perfect + finished past time -> simple past."""
+    """Change the present perfect to the simple past next to a finished time.
+
+    This is the context-dependent correction: "I have seen him yesterday" becomes
+    "I saw him yesterday", while "I have seen him before" stays the same. Questions,
+    negatives and passives are skipped, because they need more than one change.
+
+    Args:
+        doc: Parsed sentence.
+
+    Yields:
+        RuleEdit for each verb to change.
+    """
     for v in doc:
         if v.tag_ not in {"VBN", "VBD"}:
             continue
@@ -106,7 +163,18 @@ def perfect_with_finished_time(doc):
 
 
 def progressive_with_since(doc):
-    """CONTEXT-DEPENDENT: 'is living ... since 2019' -> 'has been living ... since 2019'."""
+    """Change the present continuous to the present perfect continuous with "since".
+
+    "She is living here since 2019" becomes "She has been living here since 2019".
+    "since" must be a preposition with an object, so "since it is late" (a reason)
+    does not trigger the rule.
+
+    Args:
+        doc: Parsed sentence.
+
+    Yields:
+        RuleEdit for each auxiliary verb to change.
+    """
     for v in doc:
         if v.tag_ != "VBG":
             continue
@@ -123,6 +191,18 @@ def progressive_with_since(doc):
 
 
 def article_sound(doc):
+    """Choose between "a" and "an" from the sound of the next word.
+
+    The first letter decides, except for words listed in _CONSONANT_SOUND ("a
+    university") and _VOWEL_SOUND ("an hour"). Acronyms and single letters are
+    skipped because their pronunciation is not known.
+
+    Args:
+        doc: Parsed sentence.
+
+    Yields:
+        RuleEdit for each wrong article.
+    """
     for t in doc[:-1]:
         nxt = doc[t.i + 1]
         if t.lower_ not in {"a", "an"} or t.tag_ != "DT" or not nxt.is_alpha:
@@ -138,7 +218,18 @@ def article_sound(doc):
 
 
 def agreement(doc):
-    """he/she/it have, they/we/you was/is, each/every + noun + have/are/were."""
+    """Correct be, have and do when they do not agree with the subject before them.
+
+    Covers he/she/it with have/are/do, we/you/they with was/is, and each/every +
+    noun with have/are/were/do. Sentences with an earlier auxiliary or a word such
+    as "if" are skipped, so "Does she have" and "If she were" are left alone.
+
+    Args:
+        doc: Parsed sentence.
+
+    Yields:
+        RuleEdit for each verb to change.
+    """
     for v in doc:
         low = v.lower_
         if low not in {"have", "was", "is", "are", "were", "do"} or v.i == 0:
@@ -167,6 +258,17 @@ def agreement(doc):
 
 
 def collocations(doc):
+    """Correct wrong prepositions after the words in _COLLOCATIONS.
+
+    Examples: "interested on" becomes "interested in", and "discuss about" becomes
+    "discuss". The preposition must directly follow the word and have an object.
+
+    Args:
+        doc: Parsed sentence.
+
+    Yields:
+        RuleEdit for each wrong preposition.
+    """
     for t in doc[:-1]:
         key = t.lemma_.lower() if t.lemma_.lower() in _COLLOCATIONS else t.lower_
         nxt = doc[t.i + 1]
@@ -184,7 +286,16 @@ RULES = [perfect_with_finished_time, progressive_with_since, article_sound, agre
 
 
 def find_edits(doc):
-    """All non-overlapping rule edits, left to right."""
+    """Run all rules on a sentence and combine their edits.
+
+    If two edits overlap, only the one that starts first is kept.
+
+    Args:
+        doc: Parsed sentence.
+
+    Returns:
+        List of non-overlapping RuleEdit objects from left to right.
+    """
     edits, end = [], 0
     for e in sorted(e for rule in RULES for e in rule(doc)):
         if e.start >= end:

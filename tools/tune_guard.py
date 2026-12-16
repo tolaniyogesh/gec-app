@@ -15,6 +15,12 @@ dev = json.loads((ROOT / "data" / "bea_samples_reviewed.json").read_text())
 
 
 def report(name, **kw):
+    """Print how one configuration performs on the BEA samples.
+
+    Args:
+        name: Label for the printed line.
+        **kw: Options passed on to correct_sentence().
+    """
     fixed = sum(correct_sentence(d["input"], **kw)["corrected"] == d["gold"] for d in dev)
     over = sum(correct_sentence(d["gold"], **kw)["corrected"] != d["gold"] for d in dev)
     print(f"{name:<28} fixed {fixed:>2}/{len(dev)}   correct sentences modified {over:>2}/{len(dev)}", flush=True)

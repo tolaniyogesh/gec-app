@@ -32,7 +32,7 @@ gec-app/
 ## Installation
 Requires Python 3.10+ (tested on 3.12, macOS).
 ```bash
-git clone <repo-url> && cd gec-app
+git clone https://github.com/tolaniyogesh/gec-app.git && cd gec-app
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -45,9 +45,9 @@ The first run downloads the T5 model (about 250 MB) from Hugging Face, so it nee
 ```bash
 python backend/app.py
 ```
-Open http://localhost:5000. On macOS, AirPlay Receiver often occupies port 5000; use another port instead:
+Open http://localhost:5000.
 ```bash
-PORT=5001 python backend/app.py
+PORT=5000 python backend/app.py
 ```
 
 ## API

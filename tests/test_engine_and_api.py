@@ -12,6 +12,7 @@ from engine import EngineUnavailable, correct_sentence  # noqa: E402
 
 @pytest.fixture
 def client():
+    """Flask test client, so the API can be called without starting a server."""
     return app_module.app.test_client()
 
 
@@ -27,6 +28,7 @@ def client():
     ("He gave me two book.", "He gave me two books.", "Singular/plural noun"),
 ])
 def test_each_category(wrong, right, category):
+    """One error from each category is corrected, labelled and explained."""
     r = correct_sentence(wrong)
     assert r["corrected"] == right
     assert r["error_category"] == category
@@ -44,6 +46,7 @@ def test_each_category(wrong, right, category):
     "12345 !!!",
 ])
 def test_correct_sentences_unchanged(sentence):
+    """Correct sentences, including difficult ones, are returned without edits."""
     r = correct_sentence(sentence)
     assert r["corrected"] == sentence
     assert r["error_category"] is r["error_span"] is r["explanation"] is None
@@ -51,18 +54,21 @@ def test_correct_sentences_unchanged(sentence):
 
 
 def test_tense_depends_on_context():
+    """The same verb is corrected only when a finished time is mentioned."""
     assert correct_sentence("We have visited Agra last month.")["corrected"] == "We visited Agra last month."
     assert correct_sentence("We have visited Agra.")["corrected"] == "We have visited Agra."
     assert "last month" in correct_sentence("We have visited Agra last month.")["explanation"]
 
 
 def test_several_errors_in_one_sentence():
+    """All errors in a sentence are corrected and listed in order."""
     r = correct_sentence("It was an unique idea and we was happy.")
     assert r["corrected"] == "It was a unique idea and we were happy."
     assert [e["category"] for e in r["edits"]] == ["Article/determiner error", "Subject-verb agreement"]
 
 
 def test_edit_offsets_and_spacing():
+    """Offsets point to the right text, and the original spacing is kept."""
     s = "He doesn't has a  car, and they was late."
     r = correct_sentence(s)
     assert r["corrected"] == "He doesn't have a  car, and they were late."
@@ -71,11 +77,13 @@ def test_edit_offsets_and_spacing():
 
 
 def test_guard_reduces_changes():
+    """Without the guard, the model changes this correct sentence."""
     s = "I see all this during my morning walk."
     assert correct_sentence(s, use_guard=False)["corrected"] != s
 
 
 def test_api_assignment_example(client):
+    """The example request from the assignment gives the expected corrections."""
     res = client.post("/correct", json={"text": "She go to college every day. They was playing cricket."})
     assert res.status_code == 200
     assert [r["corrected"] for r in res.get_json()["results"]] == [
@@ -88,12 +96,15 @@ def test_api_assignment_example(client):
     ({"json": {"text": "a" * 5001}}, 413),
 ])
 def test_api_rejects_bad_input(client, kwargs, status):
+    """Invalid, empty and overlong requests return an error message and status."""
     res = client.post("/correct", **kwargs)
     assert res.status_code == status and res.get_json()["error"]
 
 
 def test_api_reports_missing_engine(client, monkeypatch):
+    """If the models cannot be loaded, the API returns 503."""
     def fail(_):
+        """Stand-in for correct_sentence() that behaves as if the model were missing."""
         raise EngineUnavailable("model missing")
     monkeypatch.setattr(app_module, "correct_sentence", fail)
     res = client.post("/correct", json={"text": "Hello."})

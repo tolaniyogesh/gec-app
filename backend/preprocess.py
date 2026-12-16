@@ -13,12 +13,31 @@ _PLACEHOLDER = "\u0000"
 
 
 def clean_text(text: str) -> str:
-    """Normalise whitespace only - never alter words, case or punctuation."""
+    """Normalise whitespace without changing words, case or punctuation.
+
+    Args:
+        text: Raw user input.
+
+    Returns:
+        The text with each run of whitespace replaced by one space and the ends trimmed.
+    """
     text = text.replace(" ", " ")
     return re.sub(r"\s+", " ", text).strip()
 
 
 def _regex_split(text: str) -> list[str]:
+    """Split text into sentences with regular expressions (fallback without NLTK).
+
+    The full stops of known abbreviations are hidden behind a placeholder first, so
+    "Dr. Smith" is not split. A new sentence must start with a capital letter, a
+    digit, or an opening quote or bracket.
+
+    Args:
+        text: Text already cleaned by clean_text().
+
+    Returns:
+        List of sentences.
+    """
     for a in _ABBREV:
         text = re.sub(rf"\b{re.escape(a)}\.", a + _PLACEHOLDER, text)
     # sentence end = . ! ? optionally followed by a closing quote/bracket, then a capital start
@@ -27,7 +46,18 @@ def _regex_split(text: str) -> list[str]:
 
 
 def split_sentences(text: str) -> list[str]:
-    """Split text into sentences (empty input -> [])."""
+    """Clean the text and split it into sentences.
+
+    Uses NLTK's punkt tokenizer, or _regex_split() if NLTK or its data is missing.
+    Punkt sometimes splits after an abbreviation such as "e.g."; those pieces are
+    joined again when the next one starts with a lowercase letter.
+
+    Args:
+        text: Raw user input, one or more sentences.
+
+    Returns:
+        List of sentences; an empty list for blank input.
+    """
     text = clean_text(text)
     if not text:
         return []

@@ -15,11 +15,27 @@ MAX_CHARS = 5000
 
 @app.get("/")
 def index():
+    """Serve the single-page frontend.
+
+    Returns:
+        The contents of frontend/index.html.
+    """
     return app.send_static_file("index.html")
 
 
 @app.post("/correct")
 def correct():
+    """Check the grammar of the submitted text (POST /correct).
+
+    Expects a JSON body {"text": "..."}. The text is split into sentences and each
+    sentence is corrected separately. The response format is in docs/CONTRACT.md.
+
+    Returns:
+        200 with {"results": [...]}, one item per sentence.
+        400 if the body is not valid JSON, "text" is not a string, or it is empty.
+        413 if the text is longer than MAX_CHARS.
+        503 if the NLP models could not be loaded.
+    """
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or not isinstance(data.get("text"), str):
         return jsonify(error="Body must be JSON: {\"text\": \"...\"}"), 400
@@ -40,5 +56,4 @@ def correct():
 if __name__ == "__main__":
     print("Loading NLP models (the first run downloads about 250 MB)...", flush=True)
     warm_up()
-    # macOS AirPlay Receiver also uses port 5000: run with PORT=5001 if it is taken
     app.run(port=int(os.environ.get("PORT", 5000)))

@@ -41,12 +41,22 @@ _PRONOUNS = _POSSESSIVES | {"i", "me", "you", "he", "him", "she", "it", "we", "u
 
 
 class EngineUnavailable(RuntimeError):
-    """The NLP models could not be loaded (not installed, or no network on first run)."""
+    """Raised when the NLP models cannot be loaded.
+
+    Usual causes are a missing package or no internet connection on the first run.
+    """
 
 
 @dataclass
 class Edit:
-    """Replace source tokens [start:end] with target tokens [c_start:c_end]. `parts` holds a moved phrase."""
+    """One correction between a source and a corrected sentence.
+
+    Attributes:
+        parts: List of (start, end, c_start, c_end). Source tokens [start:end] are
+            replaced by corrected tokens [c_start:c_end]. A word-order edit can
+            have several parts: where the words are removed and where they go.
+        category: Error category from categories.py.
+    """
     parts: list  # [(start, end, c_start, c_end)]
     category: str
 
@@ -57,6 +67,14 @@ _lock = threading.RLock()
 
 @lru_cache(maxsize=1)
 def _load_annotator():
+    """Load ERRANT and its spaCy model once and reuse them.
+
+    Returns:
+        The ERRANT annotator.
+
+    Raises:
+        EngineUnavailable: If ERRANT, spaCy or en_core_web_sm is not installed.
+    """
     try:
         import errant
         return errant.load("en")
@@ -66,6 +84,16 @@ def _load_annotator():
 
 @lru_cache(maxsize=1)
 def _load_t5():
+    """Load the T5 tokenizer and model once and reuse them.
+
+    The first call downloads the model; later runs use the local copy.
+
+    Returns:
+        Tuple (tokenizer, model).
+
+    Raises:
+        EngineUnavailable: If transformers is missing or the model cannot be loaded.
+    """
     try:
         from transformers import AutoTokenizer, T5ForConditionalGeneration
         tok = AutoTokenizer.from_pretrained(MODEL_NAME, revision=MODEL_REVISION)
@@ -76,17 +104,39 @@ def _load_t5():
 
 
 def warm_up():
+    """Load all models now, so the first request does not have to wait.
+
+    Raises:
+        EngineUnavailable: If a model cannot be loaded.
+    """
     with _lock:
         _load_annotator()
         _load_t5()
 
 
 def _parse(text):
+    """Parse a sentence with spaCy.
+
+    Args:
+        text: Sentence to parse.
+
+    Returns:
+        spaCy Doc with tokens, tags and dependencies.
+    """
     return _load_annotator().parse(text, tokenise=True)
 
 
 # ---------------------------------------------------------------- T5
 def _t5_correct(text):
+    """Ask T5 for a corrected version of a sentence, using beam search.
+
+    Args:
+        text: Sentence to correct.
+
+    Returns:
+        The sentence proposed by the model. The input is returned unchanged if it
+        is longer than MAX_TOKENS or the model returns nothing.
+    """
     import torch
     tok, model = _load_t5()
     enc = tok(PREFIX + text, return_tensors="pt")
@@ -98,7 +148,16 @@ def _t5_correct(text):
 
 
 def _t5_logprobs(source, targets):
-    """log P(target | source) under the model, for each target."""
+    """Score how likely the model finds each target sentence for a given source.
+
+    Args:
+        source: Sentence given to the encoder.
+        targets: Possible corrected sentences.
+
+    Returns:
+        List with log P(target | source) for each target, summed over its tokens.
+        A higher value means the model prefers that sentence.
+    """
     import torch
     tok, model = _load_t5()
     enc = tok([PREFIX + source] * len(targets), return_tensors="pt")
@@ -112,11 +171,34 @@ def _t5_logprobs(source, targets):
 
 # ---------------------------------------------------------------- edits
 def _words(doc, spans):
+    """Collect the lowercase words inside several token ranges.
+
+    Args:
+        doc: spaCy Doc.
+        spans: List of (start, end) token ranges.
+
+    Returns:
+        List of lowercase words in order.
+    """
     return [t.lower_ for s, e in spans for t in doc[s:e]]
 
 
 def _categorise(errant_type, old, new):
-    """ERRANT type -> our category, with fixes for cases ERRANT labels differently from us."""
+    """Choose the error category of a single edit.
+
+    ERRANT's label is used except in three cases: the same words in a different
+    order are a word-order error, one pronoun replaced by another is a pronoun error
+    (ERRANT treats "her" -> "their" as a determiner), and person/people is a
+    singular/plural error.
+
+    Args:
+        errant_type: ERRANT label such as "R:PREP".
+        old: Lowercase words removed from the source.
+        new: Lowercase words added in the correction.
+
+    Returns:
+        Error category from categories.py.
+    """
     if old and Counter(old) == Counter(new) and old != new:
         return ORDER
     if len(old) == len(new) == 1:
@@ -128,7 +210,19 @@ def _categorise(errant_type, old, new):
 
 
 def _extract_edits(src, cor):
-    """Typed edits between two parsed sentences; a deletion + insertion of the same words is one move."""
+    """Find the typed edits that turn one sentence into another.
+
+    ERRANT reports a moved word as a deletion plus an insertion. Neighbouring edits
+    that remove and add the same words are therefore merged into one word-order edit,
+    so that the guard accepts or rejects the whole move.
+
+    Args:
+        src: Parsed source sentence.
+        cor: Parsed corrected sentence.
+
+    Returns:
+        List of Edit objects from left to right.
+    """
     raw = [e for e in _load_annotator().annotate(src, cor) if e.type != "noop"]
     spans = [(e.o_start, e.o_end, e.c_start, e.c_end) for e in raw]
     edits, i = [], 0
@@ -151,7 +245,18 @@ def _extract_edits(src, cor):
 
 
 def _apply(src, cor, edits):
-    """Apply edits to the source text, leaving every other character exactly as typed."""
+    """Apply a selection of edits to the source sentence.
+
+    Text outside the edits, including spacing, stays exactly as the user typed it.
+
+    Args:
+        src: Parsed source sentence.
+        cor: Parsed corrected sentence that the edits refer to.
+        edits: Edits to apply.
+
+    Returns:
+        The resulting sentence.
+    """
     out, pos = "", 0
     for s, e, cs, ce in sorted(p for ed in edits for p in ed.parts):
         out += "".join(t.text_with_ws for t in src[pos:s])
@@ -168,7 +273,22 @@ def _apply(src, cor, edits):
 
 
 def _guard(src, cor, edits, margin):
-    """Overcorrection prevention: drop out-of-scope edits, then edits the model is not confident about."""
+    """Remove edits that are probably unnecessary (overcorrection prevention).
+
+    Edits outside our seven categories are dropped first. Each remaining edit is then
+    scored by its gain: the model's log-probability of the sentence with the edit minus
+    the log-probability without it. The weakest edit is removed and the rest are scored
+    again until every gain is at least `margin`.
+
+    Args:
+        src: Parsed source sentence.
+        cor: Parsed sentence proposed by T5.
+        edits: Edits between src and cor.
+        margin: Minimum gain an edit needs. Higher values are stricter.
+
+    Returns:
+        List of the accepted edits.
+    """
     edits = [e for e in edits if e.category != OTHER]
     while edits:
         full = _apply(src, cor, edits)
@@ -184,7 +304,22 @@ def _guard(src, cor, edits, margin):
 
 # ---------------------------------------------------------------- reporting
 def _describe(src, cor, edit, rule_notes):
-    """One JSON-ready edit. Pure insertions are reported on the neighbouring word so the UI can highlight them."""
+    """Convert an edit into the dictionary returned by the API.
+
+    If a word was only added, the neighbouring word is included in the span, so the
+    frontend has something to highlight in the original sentence.
+
+    Args:
+        src: Parsed original sentence.
+        cor: Parsed corrected sentence.
+        edit: Edit to describe.
+        rule_notes: Explanations from the rules, keyed by (old text, new text). Other
+            edits get a general explanation for their category.
+
+    Returns:
+        Dictionary with the category, error span, replacement, character offsets in
+        both sentences, and explanation.
+    """
     s, e = min(p[0] for p in edit.parts), max(p[1] for p in edit.parts)
     cs, ce = min(p[2] for p in edit.parts), max(p[3] for p in edit.parts)
     old, new = src[s:e].text, cor[cs:ce].text
@@ -214,6 +349,19 @@ def _describe(src, cor, edit, rule_notes):
 
 
 def _result(sentence, edits):
+    """Build the result dictionary for one sentence.
+
+    "corrected" is set to the original sentence; _run() overwrites it when the
+    sentence was changed.
+
+    Args:
+        sentence: Original sentence.
+        edits: Edit dictionaries from _describe(); empty if nothing was changed.
+
+    Returns:
+        Dictionary in the format of docs/CONTRACT.md. The single-error fields describe
+        the first edit and are None when there are no edits.
+    """
     first = edits[0] if edits else {}
     return {
         "original": sentence,
@@ -226,6 +374,21 @@ def _result(sentence, edits):
 
 
 def _run(sentence, use_guard, mode, margin):
+    """Run the correction pipeline on one sentence.
+
+    The rules are applied first. T5 then corrects the result, and the guard filters
+    the model's edits. Finally the original and final sentences are compared to
+    produce the list of errors.
+
+    Args:
+        sentence: Original sentence.
+        use_guard: If False, the T5 output is accepted as it is.
+        mode: "hybrid", "rules" or "model".
+        margin: Minimum gain for the guard.
+
+    Returns:
+        Result dictionary in the format of docs/CONTRACT.md.
+    """
     text, rule_notes = sentence, {}
     if mode != "model":
         doc = _parse(text)
@@ -255,6 +418,23 @@ def _run(sentence, use_guard, mode, margin):
 
 
 def correct_sentence(sentence: str, use_guard: bool = True, mode: str = "hybrid", margin: float | None = None) -> dict:
+    """Detect, classify and correct the grammar errors in one sentence.
+
+    Args:
+        sentence: Sentence to check. Text without any letters is returned unchanged.
+        use_guard: Whether to filter the model's edits to prevent overcorrection.
+        mode: "hybrid" (rules and T5), "rules" or "model" (T5 only).
+        margin: Minimum gain for the guard; GUARD_MARGIN if None.
+
+    Returns:
+        Dictionary with "original", "corrected", "error_category", "error_span",
+        "explanation" and "edits". For a correct sentence, "corrected" equals
+        "original", "edits" is empty and the other fields are None.
+
+    Raises:
+        ValueError: If mode is not one of MODES.
+        EngineUnavailable: If the NLP models cannot be loaded.
+    """
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
     if not re.search(r"[A-Za-z]", sentence):
