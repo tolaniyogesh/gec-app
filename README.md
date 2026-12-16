@@ -19,7 +19,7 @@ gec-app/
 │   ├── preprocess.py     # cleaning + sentence tokenization
 │   └── categories.py     # 7 error categories + ERRANT-label mapping
 ├── frontend/             # index.html, style.css, script.js
-├── data/                 # test_set.json (53 sentences incl. controls), BEA-2019 samples + stats
+├── data/                 # test_set.json (53 sentences incl. controls), 40 hard controls, BEA-2019 samples + stats
 ├── tools/                # BEA-2019 sample extraction + review, guard tuning
 ├── tests/                # dataset, preprocessing, engine and API tests
 ├── evaluation/evaluate.py
@@ -82,7 +82,15 @@ python -I tools/review_bea_samples.py
 ```bash
 python evaluation/evaluate.py
 ```
-Reports metrics on `data/test_set.json` for each configuration (e.g. overcorrection guard on/off). Results and analysis go in `report/`.
+Compares five configurations (rules, T5 and hybrid, with and without the guard) and writes `evaluation/results/summary.md` and
+`evaluation/results/per_sentence.csv`. It takes about three minutes on an Apple M3. Final system (hybrid + guard):
+
+| Data | Precision | Recall | F0.5 |
+|---|---|---|---|
+| Our test set (53 sentences) | 0.971 | 0.805 | 0.932 |
+| BEA-2019 learner sentences (69) | 0.810 | 0.447 | 0.697 |
+
+It changed 1 of 123 correct sentences. Analysis: [report/04_evaluation.md](report/04_evaluation.md).
 
 ## Approach
 - **Model / libraries:** `Unbabel/gec-t5_small` (T5, Apache-2.0), spaCy, ERRANT, and our own rules in `backend/rules.py`.
@@ -110,6 +118,6 @@ Checklists: [docs/TASKS.md](docs/TASKS.md).
 - [x] Flask backend source
 - [x] HTML/CSS/JS frontend
 - [x] Application screenshots (error, correct-sentence, empty-input and backend-down states)
-- [ ] Evaluation results for 30+ sentences (with comparison table)
+- [x] Evaluation results for 30+ sentences (with comparison table)
 - [ ] Technical report (all sections + Q1-Q5)
 - [ ] This README with install/run instructions

@@ -26,8 +26,8 @@
 - [ ] Assemble final report (incl. problem definition, architecture diagram)
 
 ## Member 4 - Evaluation (Task 4, 2 marks)
-- [ ] Add ERRANT P / R / F0.5 + GLEU (or exact match); justify metric choice
-- [ ] Compare >=2 configs (guard on/off, LanguageTool vs T5, rules vs model); results table
-- [ ] Overcorrection rate on control sentences; suggest mitigations
-- [ ] >=3 failure cases: missed error, meaning-changing fix, unnecessary correction, with reasons
-- [ ] Report: evaluation, failure analysis, limitations, Q5
+- [x] Add ERRANT P / R / F0.5 + GLEU (or exact match); justify metric choice
+- [x] Compare >=2 configs (guard on/off, LanguageTool vs T5, rules vs model); results table
+- [x] Overcorrection rate on control sentences; suggest mitigations
+- [x] >=3 failure cases: missed error, meaning-changing fix, unnecessary correction, with reasons
+- [x] Report: evaluation, failure analysis, limitations, Q5
