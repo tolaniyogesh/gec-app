@@ -24,7 +24,7 @@ Response 200:
 `error_category` and `error_span` describe the first edit; `explanation` joins all of them.
 
 Correct sentence: `corrected == original`, `error_category`, `error_span`, `explanation` = `null`, `edits` = `[]`.
-Errors: 400 `{"error": "..."}` (bad/empty input), 413 (too long), 503 (NLP model not available).
+Errors: 400 `{"error": "..."}` (bad/empty input), 413 (too long), 503 (NLP model not available), 500 (any other failure). All errors use the same JSON format.
 
 ## Error categories (exact strings)
 Subject-verb agreement · Verb tense · Article/determiner error · Preposition error · Pronoun agreement · Word order · Singular/plural noun

@@ -7,7 +7,7 @@
 |---|---|---|
 | Validate | Body must be JSON with a string field `text`; not empty; at most 5,000 characters | 400 or 413 with `{"error": ...}` |
 | Split | `split_sentences()` normalises whitespace and splits into sentences | - |
-| Correct | `correct_sentence()` runs on each sentence | 503 if the NLP models are not installed |
+| Correct | `correct_sentence()` runs on each sentence | 503 if the NLP models are not installed, 500 for any other failure |
 | Respond | `{"results": [...]}`, one item per sentence | - |
 
 Each result holds the original, the corrected sentence, the category, the error span, an explanation, and an `edits` list with the category, replacement and character offsets of every error. Models are loaded once at start-up and shared by all requests.

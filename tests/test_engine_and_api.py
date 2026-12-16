@@ -109,3 +109,22 @@ def test_api_reports_missing_engine(client, monkeypatch):
     monkeypatch.setattr(app_module, "correct_sentence", fail)
     res = client.post("/correct", json={"text": "Hello."})
     assert res.status_code == 503 and "model missing" in res.get_json()["error"]
+
+
+def test_api_reports_unexpected_error(client, monkeypatch):
+    """Any other engine failure returns a JSON 500 without internal details."""
+    def fail(_):
+        """Stand-in for correct_sentence() that fails the way torch might."""
+        raise RuntimeError("tensor size mismatch")
+    monkeypatch.setattr(app_module, "correct_sentence", fail)
+    res = client.post("/correct", json={"text": "Hello."})
+    assert res.status_code == 500 and res.get_json()["error"]
+    assert "tensor" not in res.get_data(as_text=True)
+
+
+def test_http_errors_are_json(client):
+    """Unknown pages and wrong methods keep their status but return JSON."""
+    missing, wrong_method = client.get("/no-such-page"), client.put("/correct")
+    assert missing.status_code == 404 and missing.get_json()["error"]
+    assert wrong_method.status_code == 405 and wrong_method.get_json()["error"]
+    assert "POST" in wrong_method.headers["Allow"]

@@ -67,7 +67,7 @@ Response:
               "start": 4, "end": 6, "corrected_start": 4, "corrected_end": 8, "explanation": "..."}]}
 ]}
 ```
-Errors return `{"error": "..."}` with status 400 (empty/invalid), 413 (too long) or 503 (NLP model not installed). Full contract: [docs/CONTRACT.md](docs/CONTRACT.md).
+Errors return `{"error": "..."}` with status 400 (empty/invalid), 413 (too long), 503 (NLP model not installed) or 500 (any other failure). Full contract: [docs/CONTRACT.md](docs/CONTRACT.md).
 
 ## Tests and data tools
 ```bash

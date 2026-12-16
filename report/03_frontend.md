@@ -26,7 +26,7 @@ Each sentence gets its own card:
 | Empty input | "Enter some text to check." No request is sent. |
 | Backend not running | "Cannot reach the backend. Check that the Flask server is running, then try again." |
 | Response is not JSON, or has the wrong structure | "The server sent an invalid response." |
-| Backend returns an error (400, 413, 503) | The message from the backend |
+| Backend returns an error (400, 413, 500, 503) | The message from the backend |
 
 Old results are hidden when a new check starts, so they are never shown next to an error message. **Clear** also cancels a request in progress. User text is inserted as plain text and never as HTML, so typed tags cannot run as code.
 
