@@ -67,6 +67,7 @@ def test_edit_offsets_and_spacing():
     r = correct_sentence(s)
     assert r["corrected"] == "He doesn't have a  car, and they were late."
     assert all(s[e["start"]:e["end"]] == e["error_span"] for e in r["edits"])
+    assert all(r["corrected"][e["corrected_start"]:e["corrected_end"]] == e["replacement"] for e in r["edits"])
 
 
 def test_guard_reduces_changes():

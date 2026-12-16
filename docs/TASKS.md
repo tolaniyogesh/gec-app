@@ -1,12 +1,12 @@
 # Task checklists
 
 ## Member 1 - Data & preprocessing (Task 1, 1 mark)
-- [ ] Download BEA-2019 (https://github.com/chrisjbryant/doc-gec) and describe it (size, format, error types)
-- [ ] Pick >=4 categories; extract sample sentence pairs per category into `data/`
-- [ ] Replace regex splitter in `backend/preprocess.py` with nltk/spaCy; keep tense/articles/number/word order intact
-- [ ] Expand `data/test_set.json` to **30+** sentences: unseen errors across categories + >=8 correct controls
-- [ ] Write report: dataset description + preprocessing section
-- [ ] Support Member 2 with category mapping / rules
+- [x] Download BEA-2019 (https://github.com/chrisjbryant/doc-gec) and describe it (size, format, error types)
+- [x] Pick >=4 categories; extract sample sentence pairs per category into `data/`
+- [x] Replace regex splitter in `backend/preprocess.py` with nltk/spaCy; keep tense/articles/number/word order intact
+- [x] Expand `data/test_set.json` to **30+** sentences: unseen errors across categories + >=8 correct controls
+- [x] Write report: dataset description + preprocessing section
+- [x] Support Member 2 with category mapping / rules
 
 ## Member 2 - NLP engine & backend (Task 2, 3 marks)
 - [x] Choose approach (suggest hybrid: LanguageTool + T5/Gramformer + rules); document limits
@@ -17,12 +17,13 @@
 - [x] Report: Flask API, NLP model, Q1, Q3, Q4
 
 ## Member 3 - Frontend (Task 3, 3 marks) + report assembly
-- [ ] Polish UI: input, Check Grammar, Clear, original/corrected/category/explanation
-- [ ] Word-level highlighting of wrong vs corrected parts (diff)
-- [ ] Error handling: empty input, invalid JSON, backend down (partly stubbed already)
-- [ ] Responsive layout; develop with `USE_MOCK = true` if backend not ready
-- [ ] Take full application screenshots (incl. correct-sentence and error states)
-- [ ] Report: frontend section, Q2; assemble final report, architecture diagram, README
+- [x] Polish UI: input, Check Grammar, Clear, original/corrected/category/explanation
+- [x] Word-level highlighting of wrong vs corrected parts (diff)
+- [x] Error handling: empty input, invalid JSON, backend down (partly stubbed already)
+- [x] Responsive layout; develop with `USE_MOCK = true` if backend not ready
+- [x] Take full application screenshots (incl. correct-sentence and error states)
+- [x] Report: frontend section, Q2
+- [ ] Assemble final report (incl. problem definition, architecture diagram)
 
 ## Member 4 - Evaluation (Task 4, 2 marks)
 - [ ] Add ERRANT P / R / F0.5 + GLEU (or exact match); justify metric choice

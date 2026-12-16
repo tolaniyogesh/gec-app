@@ -206,9 +206,11 @@ def _describe(src, cor, edit, rule_notes):
         elif s > 0:
             s, cs = s - 1, cs - 1
     start = src[s].idx
-    span = src[s:e].text
-    return {"category": edit.category, "error_span": span, "replacement": cor[cs:ce].text,
-            "start": start, "end": start + len(span), "explanation": note}
+    span, fix = src[s:e].text, cor[cs:ce].text
+    fix_start = cor[cs].idx if cs < len(cor) else len(cor.text)
+    return {"category": edit.category, "error_span": span, "replacement": fix,
+            "start": start, "end": start + len(span),
+            "corrected_start": fix_start, "corrected_end": fix_start + len(fix), "explanation": note}
 
 
 def _result(sentence, edits):

@@ -15,12 +15,12 @@ Response 200:
    "explanation": "Use 'goes' instead of 'go'. The verb must agree in number and person with its subject.",
    "edits": [
      {"category": "Subject-verb agreement", "error_span": "go", "replacement": "goes",
-      "start": 4, "end": 6, "explanation": "Use 'goes' instead of 'go'. ..."}
+      "start": 4, "end": 6, "corrected_start": 4, "corrected_end": 8, "explanation": "Use 'goes' instead of 'go'. ..."}
    ]}
 ]}
 ```
-`edits` lists every error in the sentence, left to right. `start`/`end` are character offsets into `original`; use them for
-highlighting, because a short span such as "a" can occur several times. `replacement` is "" when a word is removed.
+`edits` lists every error in the sentence, left to right. `start`/`end` are character offsets into `original` and
+`corrected_start`/`corrected_end` into `corrected` (Unicode code points, not UTF-16 units); use them for highlighting, because a short span such as "a" can occur several times. `replacement` is "" when a word is removed.
 `error_category` and `error_span` describe the first edit; `explanation` joins all of them.
 
 Correct sentence: `corrected == original`, `error_category`, `error_span`, `explanation` = `null`, `edits` = `[]`.

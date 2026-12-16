@@ -64,7 +64,7 @@ Response:
    "error_category": "Subject-verb agreement", "error_span": "go",
    "explanation": "Use 'goes' instead of 'go'. The verb must agree in number and person with its subject.",
    "edits": [{"category": "Subject-verb agreement", "error_span": "go", "replacement": "goes",
-              "start": 4, "end": 6, "explanation": "..."}]}
+              "start": 4, "end": 6, "corrected_start": 4, "corrected_end": 8, "explanation": "..."}]}
 ]}
 ```
 Errors return `{"error": "..."}` with status 400 (empty/invalid), 413 (too long) or 503 (NLP model not installed). Full contract: [docs/CONTRACT.md](docs/CONTRACT.md).
@@ -108,8 +108,8 @@ Checklists: [docs/TASKS.md](docs/TASKS.md).
 
 ## Submission checklist
 - [x] Flask backend source
-- [ ] HTML/CSS/JS frontend
-- [ ] Application screenshots (error, correct-sentence, empty-input and backend-down states)
+- [x] HTML/CSS/JS frontend
+- [x] Application screenshots (error, correct-sentence, empty-input and backend-down states)
 - [ ] Evaluation results for 30+ sentences (with comparison table)
 - [ ] Technical report (all sections + Q1-Q5)
 - [ ] This README with install/run instructions
