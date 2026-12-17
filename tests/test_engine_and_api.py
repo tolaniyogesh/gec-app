@@ -60,6 +60,18 @@ def test_tense_depends_on_context():
     assert "last month" in correct_sentence("We have visited Agra last month.")["explanation"]
 
 
+@pytest.mark.parametrize("sentence", [
+    "She was interested at first, but she soon got bored.",
+    "He has been interested for years.",
+    "Prices depend in part on demand.",
+    "Married with three kids, she still finds time to paint.",
+])
+def test_preposition_rule_is_checked_by_guard(sentence):
+    """The preposition rule alone would break these sentences; the guard rejects its edit."""
+    assert correct_sentence(sentence, mode="rules")["corrected"] != sentence
+    assert correct_sentence(sentence)["corrected"] == sentence
+
+
 def test_several_errors_in_one_sentence():
     """All errors in a sentence are corrected and listed in order."""
     r = correct_sentence("It was an unique idea and we was happy.")

@@ -75,6 +75,25 @@ All 33 fixed sentences also received the correct category label.
 
 In addition, *I need an advice* became *I need some advice*. This is correct English but counts as an error because the gold sentence is *I need advice*. A single gold answer therefore slightly underestimates the system.
 
+### A confident wrong edit: *married with two children*
+We found this case by testing the app by hand. It is not in the evaluation sets, so it is not counted in the figures of this report.
+
+*She is married with two children* is correct: she is married and has two children. The system changes it to *She is married **to** two children*, which changes the meaning.
+
+| Sentence | Rule suggests | Gain | T5 alone | Final result |
+|---|---|---|---|---|
+| She is married with a doctor. | with → to | 6.21 | with → to | corrected, right |
+| She is married with two children. | with → to | 2.51 | with → to | **changed, wrong** |
+| She was interested at first. | at → in | -9.28 | unchanged | unchanged, right |
+
+**Why it happens.** The first two sentences have the same structure. Only the meaning shows that a doctor can be a spouse and two children cannot. Both the preposition rule and T5 prefer *married to*.
+
+**Why the guard does not stop it.** The guard uses T5's own score, so it can reject an edit that T5 doubts, as in the third sentence, but not one that T5 is confidently wrong about. It measures confidence, not whether the meaning is kept.
+
+**Why we did not raise the threshold.** The scores of right and wrong edits overlap. *Married with a young son* (correct) gains 4.21, while the real error *discussed about the new policy* gains 4.33. A threshold that protects the first is very close to rejecting the second, and would reject real errors with a lower gain, such as *afraid from the dark* (1.93).
+
+**Possible improvement.** An exception for *married with* would fix only this phrase. A more general option is a second, independent model that must agree with each edit. We have not tested this.
+
 ## 5. Overcorrection analysis
 Correct sentences that were changed:
 

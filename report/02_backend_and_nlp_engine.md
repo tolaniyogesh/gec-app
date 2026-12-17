@@ -13,7 +13,7 @@
 Each result holds the original, the corrected sentence, the category, the error span, an explanation, and an `edits` list with the category, replacement and character offsets of every error. Models are loaded once at start-up and shared by all requests.
 
 ## 2. NLP engine: a hybrid approach
-1. **Rules** (`backend/rules.py`) work on the spaCy dependency parse: finished time with present perfect, `since` with present continuous, a/an by sound, be/have agreement, and common verb/adjective + preposition pairs.
+1. **Rules** (`backend/rules.py`) work on the spaCy dependency parse: finished time with present perfect, `since` with present continuous, a/an by sound, be/have agreement, and common verb/adjective + preposition pairs. The preposition edits must also pass the guard, because that rule sees only one word and its preposition.
 2. **Pretrained T5** (`Unbabel/gec-t5_small`) proposes a corrected sentence using beam search (5 beams).
 3. **ERRANT** aligns the input with the proposal and splits the difference into typed edits. A deletion and insertion of the same words is merged into one word-order edit.
 4. **Overcorrection guard** accepts or rejects each edit (see Q4).
@@ -56,6 +56,7 @@ The same words are corrected or left alone depending on the sentence:
 - Sentences are checked one at a time, so errors that depend on an earlier sentence are missed.
 - Some pronoun errors are missed, for example *Between you and I*.
 - The rules depend on the spaCy parse, so a wrong parse can hide an error.
+- The guard measures the model's confidence, not whether the meaning is kept. *She is married with two children* is correct, but the model changes it to *married to two children* with a gain of 2.51. Raising the threshold is not a solution: *married with a young son* (also correct) gains 4.21, almost the same as the real error *discussed about the new policy* (4.33).
 - A very long sentence (over 200 T5 tokens) is checked by the rules only.
 
 ## Q1. How does a Flask application communicate with an NLP model?
@@ -83,6 +84,6 @@ The output can differ in length from the input, so one model can replace, insert
 1. **The model can copy its input.** If T5 returns the same sentence and no rule applies, nothing is changed.
 2. **Category filter.** Edits outside our seven grammar categories, such as replacing *practice* with *go*, are rejected.
 3. **Confidence test.** For each remaining edit we compare the model's log-probability of the output with and without that edit. The edit is kept only if it gains at least 1.0, which means the model finds the sentence at least e (about 2.7) times more likely with the edit. The weakest edit is removed first and the rest are scored again.
-4. **Conservative rules.** Rules check the grammatical structure, so *If she were here* and *Does she have* are not touched.
+4. **Conservative rules.** Rules check the grammatical structure, so *If she were here* and *Does she have* are not touched. The preposition rule is checked with the confidence test as well: *interested at first* stays the same, while *interested on cars* becomes *interested in cars*.
 
 On the BEA control sentences this reduced unnecessary changes from 10/69 to 1/69. For example, the bare model changes *I see all this during my morning walk* to *saw*; the guard rejects that edit.

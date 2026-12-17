@@ -8,7 +8,7 @@ Public contract used by app.py AND evaluation/evaluate.py:
 For a correct sentence: corrected == original, error_category == None, edits == [].
 
 Pipeline (mode="hybrid"):
-  1. rules.py       context-aware rules on the spaCy parse
+  1. rules.py       context-aware rules on the spaCy parse; preposition edits must also pass the guard
   2. T5             pretrained seq2seq model proposes a corrected sentence (INFERENCE ONLY, not fine-tuned by us)
   3. ERRANT         aligns input and proposal and splits the difference into typed edits
   4. guard          keeps an edit only if it is one of our 7 grammar categories AND the model is
@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 import rules
-from categories import EXPLANATIONS, NUMBER, ORDER, OTHER, PRONOUN, errant_to_category
+from categories import EXPLANATIONS, NUMBER, ORDER, OTHER, PREP, PRONOUN, errant_to_category
 
 MODEL_NAME = "Unbabel/gec-t5_small"
 MODEL_REVISION = "c958d53bfbce19c87342b69fc6bcaba7303d076f"  # pinned so results are reproducible
@@ -302,6 +302,53 @@ def _guard(src, cor, edits, margin):
     return edits
 
 
+def _apply_rules(doc, edits):
+    """Apply rule edits to the text of a parsed sentence.
+
+    Args:
+        doc: Parsed sentence.
+        edits: Non-overlapping RuleEdit objects from left to right.
+
+    Returns:
+        The resulting sentence.
+    """
+    text, offset = doc.text, 0
+    for e in edits:
+        span = doc[e.start:e.end]
+        a, b = span.start_char + offset, span.end_char + offset
+        if not e.replacement and text[b:b + 1] == " ":
+            b += 1
+        text = text[:a] + e.replacement + text[b:]
+        offset += len(e.replacement) - (b - a)
+    return text
+
+
+def _guard_rules(doc, edits, margin):
+    """Remove preposition rule edits that the model does not support.
+
+    The preposition rule looks at one word and the preposition after it, so it cannot
+    tell "interested at music" from "interested at first". T5 sees the whole sentence,
+    so the edit must raise its log-probability by at least `margin`, like the model's
+    own edits. The other rules check the sentence structure and are always kept.
+
+    Args:
+        doc: Parsed sentence.
+        edits: RuleEdit objects from rules.find_edits().
+        margin: Minimum gain a preposition edit needs.
+
+    Returns:
+        List of the accepted edits.
+    """
+    kept = []
+    for e in edits:
+        if e.category == PREP:
+            before, after = _t5_logprobs(doc.text, [doc.text, _apply_rules(doc, [e])])
+            if after - before < margin:
+                continue
+        kept.append(e)
+    return kept
+
+
 # ---------------------------------------------------------------- reporting
 def _describe(src, cor, edit, rule_notes):
     """Convert an edit into the dictionary returned by the API.
@@ -376,13 +423,14 @@ def _result(sentence, edits):
 def _run(sentence, use_guard, mode, margin):
     """Run the correction pipeline on one sentence.
 
-    The rules are applied first. T5 then corrects the result, and the guard filters
+    The rules are applied first; in hybrid mode the guard checks their preposition
+    edits. T5 then corrects the result, and the guard filters
     the model's edits. Finally the original and final sentences are compared to
     produce the list of errors.
 
     Args:
         sentence: Original sentence.
-        use_guard: If False, the T5 output is accepted as it is.
+        use_guard: If False, all rule edits and the T5 output are accepted as they are.
         mode: "hybrid", "rules" or "model".
         margin: Minimum gain for the guard.
 
@@ -392,15 +440,11 @@ def _run(sentence, use_guard, mode, margin):
     text, rule_notes = sentence, {}
     if mode != "model":
         doc = _parse(text)
-        offset = 0
-        for e in rules.find_edits(doc):
-            span = doc[e.start:e.end]
-            a, b = span.start_char + offset, span.end_char + offset
-            if not e.replacement and text[b:b + 1] == " ":
-                b += 1
-            rule_notes[(span.text, e.replacement)] = e.explanation
-            text = text[:a] + e.replacement + text[b:]
-            offset += len(e.replacement) - (b - a)
+        rule_edits = rules.find_edits(doc)
+        if mode == "hybrid" and use_guard:
+            rule_edits = _guard_rules(doc, rule_edits, margin)
+        rule_notes = {(doc[e.start:e.end].text, e.replacement): e.explanation for e in rule_edits}
+        text = _apply_rules(doc, rule_edits)
     if mode != "rules":
         proposal = _t5_correct(text)
         if proposal != text:
