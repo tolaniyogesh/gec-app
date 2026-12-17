@@ -4,7 +4,8 @@ Usage:
   python -I tools/extract_bea_samples.py <path/to/ABCN.dev.gold.bea19.m2> [--n 15] [--seed 42]
 Outputs: data/bea_samples.json, data/bea_stats.json
 
-Pretrained-model note: this data is used ONLY for analysis and sample extraction (no training/fine-tuning).
+Pretrained-model note: no model is trained or fine-tuned on this data. It is used for analysis, sample extraction,
+choosing the pretrained model and guard threshold, and a second evaluation set.
 Selection rule: sentences with exactly ONE annotated edit (annotator 0) of the target ERRANT type,
 5-25 tokens, so that each (incorrect -> corrected) pair isolates one error category.
 """
@@ -28,6 +29,16 @@ CATEGORIES = {
 
 
 def detok(tokens):
+    """Join tokens into normal text.
+
+    Removes the spaces that M2 files have before punctuation and contractions.
+
+    Args:
+        tokens: List of tokens.
+
+    Returns:
+        The sentence as a string.
+    """
     s = " ".join(tokens)
     s = re.sub(r" ([.,!?;:%)\]])", r"\1", s)
     s = re.sub(r"([(\[$]) ", r"\1", s)
@@ -37,6 +48,16 @@ def detok(tokens):
 
 
 def parse_m2(path):
+    """Read sentences and their annotated edits from an M2 file.
+
+    Only the edits of annotator 0 are used.
+
+    Args:
+        path: Path to the M2 file.
+
+    Yields:
+        Tuple (tokens, edits), where each edit is (start, end, type, replacement).
+    """
     for block in Path(path).read_text(encoding="utf-8").strip().split("\n\n"):
         lines = block.split("\n")
         src = lines[0][2:].split()
@@ -51,6 +72,15 @@ def parse_m2(path):
 
 
 def apply(src, edits):
+    """Apply annotated edits to a tokenised sentence.
+
+    Args:
+        src: Source tokens.
+        edits: Edits as returned by parse_m2().
+
+    Returns:
+        List of corrected tokens.
+    """
     out, i = [], 0
     for s, e, _, rep in sorted(edits):
         out += src[i:s] + (rep.split() if rep else [])
@@ -59,6 +89,11 @@ def apply(src, edits):
 
 
 def main():
+    """Extract samples per category and save them with the data set statistics.
+
+    Reads the command-line arguments and writes data/bea_samples.json and
+    data/bea_stats.json.
+    """
     ap = argparse.ArgumentParser()
     ap.add_argument("m2")
     ap.add_argument("--n", type=int, default=15)

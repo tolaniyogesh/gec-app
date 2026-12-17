@@ -4,23 +4,31 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Grammar Error Correction</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
-    <h1>Grammar Error Correction</h1>
+    <header>
+      <h1>Grammar Error Correction</h1>
+      <p>Find, explain and correct grammar errors in English sentences.</p>
+    </header>
 
-    <section id="input-section">
-      <textarea id="text-input" rows="6" placeholder="Enter English sentences or a paragraph..."></textarea>
-      <div class="buttons">
-        <button id="check-btn">Check Grammar</button>
-        <button id="clear-btn" class="secondary">Clear</button>
+    <form id="input-section" novalidate>
+      <label for="text-input">Your text</label>
+      <textarea id="text-input" rows="6" maxlength="5000" spellcheck="false" aria-describedby="char-count status"
+                placeholder="Enter one or more English sentences, e.g. She go to college every day."></textarea>
+      <div class="actions">
+        <button id="check-btn" type="submit">Check Grammar</button>
+        <button id="clear-btn" type="button" class="secondary">Clear</button>
+        <span id="char-count">0 / 5000</span>
       </div>
       <p id="status" role="status"></p>
-    </section>
+    </form>
 
-    <section id="output-section" hidden>
-      <h2>Results</h2>
+    <section id="output-section" aria-labelledby="results-title" hidden>
+      <h2 id="results-title">Results</h2>
+      <p id="summary"></p>
       <div id="results"></div>
     </section>
   </main>

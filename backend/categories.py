@@ -28,11 +28,23 @@ EXPLANATIONS = {
 
 
 def errant_to_category(errant_type: str) -> str:
-    """Map an ERRANT type like 'R:VERB:SVA' / 'M:DET' / 'U:PREP' to one of our categories."""
+    """Map an ERRANT edit type to one of our error categories.
+
+    ERRANT types look like "R:VERB:SVA": an operation (R = replace, M = missing,
+    U = unnecessary) followed by the kind of word. Only the ending is compared, so
+    "M:DET", "U:DET" and "R:DET" all map to the article category.
+
+    Args:
+        errant_type: ERRANT label, in upper or lower case.
+
+    Returns:
+        One of CATEGORIES, or OTHER if the type is outside our scope
+        (for example spelling or punctuation).
+    """
     t = errant_type.upper()
     if t.endswith(":SVA"):
         return SVA
-    if t.endswith(":TENSE"):
+    if t.endswith((":TENSE", ":VERB:FORM", ":VERB:INFL")):  # tense and aspect, e.g. will met -> will meet
         return TENSE
     if t.endswith(":DET"):
         return ARTICLE
@@ -42,6 +54,6 @@ def errant_to_category(errant_type: str) -> str:
         return PRONOUN
     if t.endswith(":WO"):
         return ORDER
-    if t.endswith(":NOUN:NUM"):
+    if t.endswith((":NOUN:NUM", ":NOUN:INFL")):  # INFL: childs -> children
         return NUMBER
     return OTHER

@@ -10,3 +10,5 @@ models/
 *.bin
 *.safetensors
 data/bea2019/
+
+report/screenshots
