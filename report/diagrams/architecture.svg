@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" width="1000" height="540" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="540" fill="#ffffff"/>
+
+  <!-- Layer 1 -->
+  <rect x="30" y="40" width="270" height="460" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+  <text x="165" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#1e3a8a">Layer 1: Frontend</text>
+  <text x="165" y="94" text-anchor="middle" font-size="13" fill="#1e3a8a">HTML, CSS, JavaScript (browser)</text>
+  <g font-size="14" fill="#1f2937">
+    <rect x="55" y="120" width="220" height="56" rx="8" fill="#fff" stroke="#93c5fd"/>
+    <text x="165" y="144" text-anchor="middle">Text area</text>
+    <text x="165" y="163" text-anchor="middle" font-size="12" fill="#4b5563">Check Grammar · Clear</text>
+    <rect x="55" y="200" width="220" height="56" rx="8" fill="#fff" stroke="#93c5fd"/>
+    <text x="165" y="224" text-anchor="middle">script.js: fetch()</text>
+    <text x="165" y="243" text-anchor="middle" font-size="12" fill="#4b5563">checks input and response</text>
+    <rect x="55" y="280" width="220" height="80" rx="8" fill="#fff" stroke="#93c5fd"/>
+    <text x="165" y="306" text-anchor="middle">Results</text>
+    <text x="165" y="326" text-anchor="middle" font-size="12" fill="#4b5563">original / corrected, highlights,</text>
+    <text x="165" y="344" text-anchor="middle" font-size="12" fill="#4b5563">category, explanation</text>
+  </g>
+
+  <!-- Layer 2 -->
+  <rect x="365" y="40" width="270" height="460" rx="12" fill="#f0fdf4" stroke="#22c55e" stroke-width="2"/>
+  <text x="500" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#14532d">Layer 2: Flask backend</text>
+  <text x="500" y="94" text-anchor="middle" font-size="13" fill="#14532d">backend/app.py</text>
+  <g font-size="14" fill="#1f2937">
+    <rect x="390" y="120" width="220" height="50" rx="8" fill="#fff" stroke="#86efac"/>
+    <text x="500" y="141" text-anchor="middle">POST /correct</text>
+    <text x="500" y="159" text-anchor="middle" font-size="12" fill="#4b5563">validate JSON (400 / 413)</text>
+    <rect x="390" y="190" width="220" height="50" rx="8" fill="#fff" stroke="#86efac"/>
+    <text x="500" y="211" text-anchor="middle">preprocess.py</text>
+    <text x="500" y="229" text-anchor="middle" font-size="12" fill="#4b5563">clean whitespace, split sentences</text>
+    <rect x="390" y="260" width="220" height="50" rx="8" fill="#fff" stroke="#86efac"/>
+    <text x="500" y="281" text-anchor="middle">correct_sentence()</text>
+    <text x="500" y="299" text-anchor="middle" font-size="12" fill="#4b5563">once per sentence</text>
+    <rect x="390" y="330" width="220" height="50" rx="8" fill="#fff" stroke="#86efac"/>
+    <text x="500" y="351" text-anchor="middle">JSON response</text>
+    <text x="500" y="369" text-anchor="middle" font-size="12" fill="#4b5563">{"results": [...]} or {"error"}</text>
+  </g>
+
+  <!-- Layer 3 -->
+  <rect x="700" y="40" width="270" height="460" rx="12" fill="#fff7ed" stroke="#f97316" stroke-width="2"/>
+  <text x="835" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#7c2d12">Layer 3: NLP engine</text>
+  <text x="835" y="94" text-anchor="middle" font-size="13" fill="#7c2d12">backend/engine.py, rules.py</text>
+  <g font-size="14" fill="#1f2937">
+    <rect x="725" y="120" width="220" height="56" rx="8" fill="#fff" stroke="#fdba74"/>
+    <text x="835" y="144" text-anchor="middle">1. Rules on spaCy parse</text>
+    <text x="835" y="163" text-anchor="middle" font-size="12" fill="#4b5563">tense, a/an, agreement, prepositions</text>
+    <rect x="725" y="196" width="220" height="56" rx="8" fill="#fff" stroke="#fdba74"/>
+    <text x="835" y="220" text-anchor="middle">2. Pretrained T5</text>
+    <text x="835" y="239" text-anchor="middle" font-size="12" fill="#4b5563">gec-t5_small, inference only</text>
+    <rect x="725" y="272" width="220" height="56" rx="8" fill="#fff" stroke="#fdba74"/>
+    <text x="835" y="296" text-anchor="middle">3. ERRANT edits</text>
+    <text x="835" y="315" text-anchor="middle" font-size="12" fill="#4b5563">align input and output</text>
+    <rect x="725" y="348" width="220" height="56" rx="8" fill="#fff" stroke="#fdba74"/>
+    <text x="835" y="372" text-anchor="middle">4. Overcorrection guard</text>
+    <text x="835" y="391" text-anchor="middle" font-size="12" fill="#4b5563">category filter + gain ≥ 1.0</text>
+    <rect x="725" y="424" width="220" height="56" rx="8" fill="#fff" stroke="#fdba74"/>
+    <text x="835" y="448" text-anchor="middle">5. Classification</text>
+    <text x="835" y="467" text-anchor="middle" font-size="12" fill="#4b5563">7 categories + explanation</text>
+  </g>
+
+  <!-- arrows -->
+  <g stroke="#475569" stroke-width="2" fill="none" marker-end="url(#a)">
+    <line x1="165" y1="176" x2="165" y2="198"/>
+    <path d="M275,220 C330,220 330,145 388,145"/>
+    <line x1="500" y1="170" x2="500" y2="188"/>
+    <line x1="500" y1="240" x2="500" y2="258"/>
+    <path d="M610,285 C665,285 665,148 723,148"/>
+    <line x1="835" y1="176" x2="835" y2="194"/>
+    <line x1="835" y1="252" x2="835" y2="270"/>
+    <line x1="835" y1="328" x2="835" y2="346"/>
+    <line x1="835" y1="404" x2="835" y2="422"/>
+    <path d="M725,452 C665,452 665,355 612,355"/>
+    <path d="M390,355 C330,355 330,320 277,320"/>
+  </g>
+  <g font-size="12" fill="#334155" stroke="#ffffff" stroke-width="5" paint-order="stroke" font-weight="600">
+    <text x="332" y="128" text-anchor="middle">POST JSON</text>
+    <text x="667" y="128" text-anchor="middle">sentence</text>
+    <text x="667" y="470" text-anchor="middle">result</text>
+    <text x="332" y="370" text-anchor="middle">JSON</text>
+  </g>
+  <text x="500" y="528" text-anchor="middle" font-size="12" fill="#64748b">The models are loaded once at start-up and shared by all requests.</text>
+</svg>
