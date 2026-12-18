@@ -32,6 +32,21 @@ python backend/app.py              # then open http://localhost:5000
 ```
 
 The first run downloads the T5 model (about 250 MB). Tests: `python -m pytest tests`. Evaluation: `python evaluation/evaluate.py`. Full instructions are in `README.md`.
+
+## Running the application in the Prayogshala lab
+The application was also installed and run on a Linux machine in the BITS Pilani Prayogshala virtual lab, following the steps above. The session link in the browser address bar is hidden in these screenshots.
+
+**1. Installing the dependencies.** `pip install -r requirements.txt` completes, the NLTK sentence tokenizer data is present, and the spaCy model `en_core_web_sm` is downloaded and installed.
+
+![Installing dependencies in Prayogshala](screenshots/prayogshala/01_dependency_installation.png)
+
+**2. Starting the server.** `python backend/app.py` loads the NLP models and Flask starts on http://127.0.0.1:5000. The CUDA warnings come from PyTorch: the lab's GPU driver is too old, so the model runs on the CPU. The application does not need a GPU.
+
+![Starting the Flask server in Prayogshala](screenshots/prayogshala/02_run_app.png)
+
+**3. Using the application.** In Firefox on the lab machine, *She go to college every day.* is corrected to *She goes to college every day.*, with the error highlighted and labelled as subject-verb agreement.
+
+![The application running in Prayogshala](screenshots/prayogshala/03_running_app_in_prayogshala.png)
 """
 
 
