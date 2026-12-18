@@ -20,12 +20,11 @@ gec-app/
 │   └── categories.py     # 7 error categories + ERRANT-label mapping
 ├── frontend/             # index.html, style.css, script.js
 ├── data/                 # test_set.json (53 sentences incl. controls), 40 hard controls, BEA-2019 samples + stats
-├── tools/                # BEA-2019 sample extraction + review, guard tuning
+├── tools/                # BEA-2019 sample extraction + review, guard tuning, report build
 ├── tests/                # dataset, preprocessing, engine and API tests
 ├── evaluation/evaluate.py
 ├── docs/CONTRACT.md      # API + data contract (shared by everyone)
-├── docs/TASKS.md         # per-member checklists
-├── report/               # technical report + screenshots
+├── report/               # report sections, combined technical report, screenshots, diagram
 └── requirements.txt
 ```
 
@@ -98,6 +97,12 @@ It changed 1 of 123 correct sentences. Analysis: [report/04_evaluation.md](repor
 - **Overcorrection guard:** keeps a model edit only if it belongs to one of the 7 categories and raises the model's log-probability by at least `GUARD_MARGIN`.
 - **Limitations:** spelling, punctuation and word choice are out of scope; each sentence is checked on its own; some pronoun errors are missed. Details: [report/02_backend_and_nlp_engine.md](report/02_backend_and_nlp_engine.md).
 
+## Technical report
+The full report is `report/technical_report.md`. It is built from the section files `report/00_*.md` to `report/07_*.md`, so edit those and rebuild:
+```bash
+python tools/build_report.py
+```
+
 ## Team & ownership
 | Member | Area | Files | Report sections |
 |---|---|---|---|
@@ -106,18 +111,10 @@ It changed 1 of 123 correct sentences. Analysis: [report/04_evaluation.md](repor
 | 3 | Frontend & integration | `frontend/` | Frontend, Q2, final report assembly |
 | 4 | Evaluation & analysis | `evaluation/` | Evaluation, failure cases, limitations, Q5 |
 
-Checklists: [docs/TASKS.md](docs/TASKS.md).
-
-### Working agreements
-- Don't change the API/data contract without telling everyone.
-- Each member works on their own files on their own git branch; open a PR into `main`.
-- Frontend can use `USE_MOCK = true` in `frontend/script.js` until the backend is ready.
-- Evaluation calls `engine.correct_sentence(sentence, use_guard=True)` - keep that signature. `mode="rules"`, `"model"` or `"hybrid"` (default) selects the configuration to compare.
-
 ## Submission checklist
 - [x] Flask backend source
 - [x] HTML/CSS/JS frontend
 - [x] Application screenshots (error, correct-sentence, empty-input and backend-down states)
 - [x] Evaluation results for 30+ sentences (with comparison table)
-- [ ] Technical report (all sections + Q1-Q5)
-- [ ] This README with install/run instructions
+- [x] Technical report (all sections + Q1-Q5 together in one section): `report/technical_report.md`
+- [x] This README with install/run instructions

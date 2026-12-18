@@ -9,6 +9,10 @@ The frontend is plain HTML, CSS and JavaScript with no framework. Flask serves i
 | `frontend/style.css` | Layout and colours; below 640 px the two panels stack vertically |
 | `frontend/script.js` | Sends the request, validates the response, and builds the results |
 
+The start page, with the text area and the **Check Grammar** and **Clear** buttons:
+
+![Start page](screenshots/01_home.png)
+
 ## 2. What the user sees
 Each sentence gets its own card:
 
@@ -36,21 +40,3 @@ Old results are hidden when a new check starts, so they are never shown next to 
 
 ## 4. Testing
 Each state above was tested in Google Chrome, along with a 375 px wide phone layout, text containing emoji and HTML tags, and clearing during a request. The page never reloaded and no JavaScript errors occurred. The invalid response was simulated; for the offline case the Flask server was actually stopped.
-
-![Phone layout](screenshots/07_mobile.png)
-
-## Q2. What is the role of `fetch()`, and why is JSON used?
-`fetch()` is the browser's built-in function for sending HTTP requests from JavaScript. In our application:
-
-1. Clicking **Check Grammar** runs `onCheck()`, which stops the form's normal page reload.
-2. `fetch("/correct", ...)` sends a `POST` request with the header `Content-Type: application/json` and the body `{"text": "..."}`.
-3. `fetch()` returns a promise. With `await`, the page stays responsive while the model runs.
-4. The code parses the response, checks the status and structure, and updates only the results section.
-
-`fetch()` fails only when no response arrives, for example when the server is down. A 400 or 503 response still counts as a completed request, so the code checks `res.ok` separately.
-
-**Why JSON:**
-- Both sides support it directly: `JSON.stringify()` and `res.json()` in JavaScript, `request.get_json()` and `jsonify()` in Flask.
-- It represents nested data well. Our response is a list of sentences, each with its own list of errors.
-- It keeps types: `null` for "no error" stays different from an empty string.
-- It is independent of language and readable, so the frontend and backend can be developed and tested separately using one agreed format.

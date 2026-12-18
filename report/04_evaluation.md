@@ -9,7 +9,7 @@ All figures come from `python evaluation/evaluate.py`. The full tables are in `e
 | `data/hard_controls.json` | 40 correct sentences with difficult structures (subjunctive, inversion, collective nouns) | Overcorrection |
 | `data/bea_samples_reviewed.json` | 69 real learner sentences and their corrected versions | Realistic text |
 
-The hard controls were written before any configuration was run on them. The BEA samples were used to choose the model and the guard threshold, so results on them are slightly optimistic. Some of our rules also cover common textbook mistakes that occur in the test set, such as *interested on*, so the test set favours the rules.
+The hard controls were written before any configuration was run on them. The BEA samples were used to choose the model and the guard threshold, so results on them are slightly optimistic. Some of our rules also cover common textbook mistakes that occur in the test set, such as *I have seen him yesterday*, so the test set favours the rules.
 
 ## 2. Metrics and why we chose them
 ERRANT converts each correction into edits. A proposed edit is correct only if both its position and its replacement match the gold edit.
@@ -115,13 +115,3 @@ Over all 123 correct sentences, the guard reduces unnecessary changes from 11 to
 3. Accept an edit only when a second model or tool agrees.
 4. Fine-tune the model on data with many correct sentences, so that it learns to copy them.
 5. Show low-confidence edits as suggestions and let the user decide.
-
-## Q5. Three limitations and how to improve them
-**1. Pronoun errors are often missed (2 of 5 fixed).** The model sees mistakes such as *between you and I* often enough to accept them, and some cases depend on who the pronoun refers to.
-*Improvement:* add rules for pronoun case after prepositions and in joined subjects, and use coreference resolution across sentences.
-
-**2. The guard trades recall for precision.** It removed almost all unnecessary changes, but recall fell from 0.553 to 0.447 on BEA sentences. Some correct edits are lost to one fixed threshold, and others, such as *met* to *meet*, because of their ERRANT label.
-*Improvement:* tune a threshold per category on a larger development set, and classify verb-form edits ourselves where ERRANT's label is too general.
-
-**3. Performance drops on real learner text (F0.5 of 0.697 against 0.932).** Learner sentences are longer, sound less natural around the error, and include spelling and word-choice problems that we do not handle. We use a small pretrained model without fine-tuning.
-*Improvement:* fine-tune on the BEA-2019 training set, try a larger model, and add a spelling step before grammar correction.
